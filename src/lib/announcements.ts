@@ -2,6 +2,7 @@ import { getServiceClient } from "@/lib/supabase/server";
 import { getAuthedBarber, AuthError } from "@/lib/auth";
 import { broadcastPushNotification } from "@/lib/push";
 import type { Barber } from "@/lib/supabase/types";
+import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 
 export const ANNOUNCEMENT_TITLE = "Big Hit Barbershop";
 export const MAX_BODY_LENGTH = 180; // roughly what fits on a lock screen
@@ -12,6 +13,20 @@ export const COMEBACK_DAYS = 14;
 export const COMEBACK_BODY = "Stay fresh so you don't have to get fresh ✂️ Tap to book your next cut.";
 /** Only nudge during reasonable local hours, never in the middle of the night. */
 const COMEBACK_HOURS = { start: 10, end: 19 }; // 10 AM to 6:59 PM shop time
+
+/** How long an announcement's in-app banner stays up. */
+export const BANNER_DURATIONS = ["today", "1d", "3d", "7d"] as const;
+export type BannerDuration = (typeof BANNER_DURATIONS)[number];
+
+/** When the banner should disappear; "today" means 11:59 PM shop time. */
+export function bannerExpiresAt(duration: BannerDuration, now = new Date()): string {
+  if (duration === "today") {
+    const day = formatInTimeZone(now, SHOP_TIMEZONE, "yyyy-MM-dd");
+    return fromZonedTime(`${day}T23:59:59`, SHOP_TIMEZONE).toISOString();
+  }
+  const days = { "1d": 1, "3d": 3, "7d": 7 }[duration];
+  return new Date(now.getTime() + days * 24 * 60 * 60 * 1000).toISOString();
+}
 
 /** Announcements and reminders are managed by the shop owner only. */
 export async function getAuthedOwner(request: Request): Promise<Barber> {
@@ -55,6 +70,8 @@ export async function broadcastToShop(opts: {
   kind: "manual" | "weekly";
   barberId?: string | null;
   remindersOnly: boolean;
+  /** End of the in-app banner (manual announcements only). */
+  expiresAt?: string | null;
 }) {
   const supabase = getServiceClient();
 
@@ -73,6 +90,7 @@ export async function broadcastToShop(opts: {
       title: ANNOUNCEMENT_TITLE,
       body: opts.body,
       recipient_count: devices?.length ?? 0,
+      expires_at: opts.expiresAt ?? null,
     })
     .select("id")
     .single();
