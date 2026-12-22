@@ -13,6 +13,7 @@ export async function GET(request: Request) {
     .select("id, name, photo_url, role")
     .eq("shop_id", shopId)
     .eq("active", true)
+    .eq("bookable", true)
     .order("sort_order");
 
   if (error) {

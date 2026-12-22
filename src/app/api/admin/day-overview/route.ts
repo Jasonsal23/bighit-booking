@@ -41,6 +41,7 @@ export async function GET(request: Request) {
       .select("*")
       .eq("shop_id", barber.shop_id)
       .eq("active", true)
+      .eq("bookable", true)
       .order("sort_order");
     const barberList = (barbers ?? []) as Barber[];
     const barberIds = barberList.map((b) => b.id);

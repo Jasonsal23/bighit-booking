@@ -181,7 +181,8 @@ export async function getEarliestOpenings(args: {
     .from("barbers")
     .select("id")
     .eq("shop_id", args.shopId)
-    .eq("active", true);
+    .eq("active", true)
+    .eq("bookable", true);
 
   const candidates: SlotCandidate[] = [];
   for (const barber of barbers ?? []) {

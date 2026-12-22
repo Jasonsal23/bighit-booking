@@ -46,6 +46,8 @@ export interface Barber {
   photo_url: string | null;
   role: "barber" | "owner";
   active: boolean;
+  /** false = staff-only login (owner/admin), never shown as a bookable barber */
+  bookable: boolean;
   sort_order: number;
   push_token: string | null;
 }
